@@ -22,10 +22,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 60, 160);
+scene.fog = new THREE.Fog(0x87ceeb, 80, 200);
 
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
-camera.position.set(0, 1.7, 25);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 500);
+camera.position.set(0, 1.7, 35);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
@@ -35,27 +35,28 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x777788, 1.5));
-const sun = new THREE.DirectionalLight(0xffffff, 2.6);
-sun.position.set(-25, 35, 18);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x888899, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff, 2.8);
+sun.position.set(-30, 40, 25);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 scene.add(sun);
 
-const mat = (c, r = 0.7) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
-const floorMat = mat(0xaaa9a3);
-const roadMat = mat(0x4a4a4a);
-const wallMat = mat(0xe5e2d9);
-const metal = mat(0x777e83, 0.35);
+const mat = (c, r = 0.65) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+const floorMat = mat(0xdddcd6);
+const plazaMat = mat(0xc8c6be);
+const wallMat = mat(0xf0efe8);
+const metal = mat(0x777e83, 0.3);
 const dark = mat(0x2a2f33, 0.5);
-const white = mat(0xf5f4ee);
+const white = mat(0xffffff);
 const yellow = mat(0xe6c34b);
 const nankai = mat(0xe85d04);
 const concrete = mat(0xb8b6af);
-const buildingMat = mat(0xd0d0d0);
+const buildingWhite = mat(0xf5f5f5);
 const trainBody = mat(0xf5f5f5);
 const trainOrange = mat(0xe85d04);
-const glass = new THREE.MeshStandardMaterial({ color: 0x8bb6c8, transparent: true, opacity: 0.4, roughness: 0.2 });
+const glass = new THREE.MeshStandardMaterial({ color: 0xa0c8d8, transparent: true, opacity: 0.4, roughness: 0.1 });
+const grass = mat(0x4a8c4a);
 
 function box(x, y, z, w, h, d, m) {
   const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -65,130 +66,92 @@ function textLabel(txt, x, y, z, w = 4, h = 0.6, bg = 0xe85d04) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 180;
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#' + bg.toString(16).padStart(6, '0'); ctx.fillRect(0, 0, 1024, 180);
-  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 68px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, 512, 90);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 70px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, 512, 90);
   const t = new THREE.CanvasTexture(c);
   const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t }));
   o.position.set(x, y, z); scene.add(o); return o;
 }
 
-// ===== 地上の街と道路 =====
-box(0, -0.2, 0, 100, 0.3, 100, floorMat);
-box(0, 0.01, 0, 14, 0.02, 100, roadMat); // 南北道路
-box(0, 0.01, 0, 100, 0.02, 14, roadMat); // 東西道路
-// 中央分離帯風
-for (let z = -40; z <= 40; z += 8) box(0, 0.03, z, 0.3, 0.05, 3, yellow);
+// ===== 駅前広場 =====
+box(0, -0.2, 0, 140, 0.35, 140, plazaMat);
+// 芝生
+box(0, -0.1, 45, 40, 0.15, 25, grass);
+// 駅舎外観（白い大きな建物）
+box(0, 6, -8, 55, 12, 28, buildingWhite);
+box(0, 12.2, -8, 56, 0.6, 29, white);
+// 入口上部の看板
+textLabel("南海高石駅", 0, 8.5, 6.2, 12, 1.8, 0x1a1a1a);
+textLabel("TAKAISHI STN.", 0, 7.2, 6.3, 8, 0.7, 0xc0392b);
+// 入口開口部
+box(0, 3.5, 6, 18, 6.5, 0.3, mat(0x333333, 0.9));
 
-// 周辺建物（駅前）
-const buildingPositions = [
-  [-28, 6, 32], [28, 6, 32], [-28, 6, -32], [28, 6, -32],
-  [-40, 8, 15], [40, 8, 15], [-40, 8, -15], [40, 8, -15],
-  [-20, 5, 45], [20, 5, 45], [-20, 5, -45], [20, 5, -45]
-];
-buildingPositions.forEach(([x, h, z]) => {
-  box(x, h / 2, z, 12, h, 12, buildingMat);
-  box(x, h + 0.3, z, 13, 0.4, 13, white);
-});
-
-// ===== 地上階 駅舎 =====
-box(0, 3.8, 0, 42, 7.6, 32, concrete);
-box(0, -0.05, 0, 40, 0.2, 30, floorMat);
-// 外壁
-box(0, 3.8, -15.5, 42, 7.6, 0.5, wallMat);
-box(-21, 3.8, 0, 0.5, 7.6, 30, wallMat);
-box(21, 3.8, 0, 0.5, 7.6, 30, wallMat);
-box(0, 7.5, 0, 42, 0.4, 30, white);
+// ===== 駅舎内部 =====
+box(0, 3.5, -5, 46, 7, 30, wallMat);
+box(0, -0.05, -5, 44, 0.2, 28, floorMat);
+box(0, 6.8, -5, 46, 0.3, 28, white);
 // 天井照明
-for (let z = -12; z <= 12; z += 6)
+for (let z = -12; z <= 10; z += 5)
   for (let x = -14; x <= 14; x += 7)
-    box(x, 7.3, z, 4, 0.08, 0.7, white);
+    box(x, 6.65, z, 3.5, 0.08, 0.6, white);
 
-// 改札機（多め）
+// 改札機
 for (let x = -10; x <= 10; x += 2.2) {
-  box(x, 0.75, -5, 1, 1.5, 2.6, metal);
-  box(x, 1.52, -5, 1.05, 0.12, 2.65, dark);
-  box(x, 1.62, -5, 0.45, 0.08, 0.5, nankai);
-  box(x, 1.0, -3.6, 0.8, 0.7, 0.15, white);
+  box(x, 0.75, -8, 1, 1.5, 2.4, metal);
+  box(x, 1.52, -8, 1.05, 0.1, 2.45, dark);
+  box(x, 1.6, -8, 0.4, 0.07, 0.4, nankai);
 }
-textLabel("南海電鉄  高石", 0, 5.8, -4.5, 9, 1.3);
-textLabel("改札口  TICKET GATE", 0, 4.6, -4.6, 7, 0.8, 0x145477);
-textLabel("東口", 14, 4.5, -4.5, 2.5, 0.6, 0x176b55);
-textLabel("西口", -14, 4.5, -4.5, 2.5, 0.6, 0x176b55);
+// 中央案内看板
+box(0, 1.8, -4, 2.2, 3.2, 0.8, dark);
+textLabel("なんば方面", 0, 2.8, -3.5, 2, 0.5, 0xc0392b);
+textLabel("和歌山・関空", 0, 2.1, -3.5, 2.2, 0.45, 0xc0392b);
 
-// 券売機列
-for (let x = -16; x <= -11; x += 1.8) {
-  box(x, 1.5, 7, 1.4, 3, 1.1, metal);
-  box(x, 2.1, 6.4, 1, 1.2, 0.06, dark);
-  box(x, 2.7, 6.38, 0.9, 0.55, 0.05, mat(0x4a93b8));
-}
-textLabel("きっぷうりば", -13.5, 3.6, 7.8, 6, 0.7);
-
-// 自販機・ベンチ・ゴミ箱
-box(16, 1.6, 9, 1.8, 3.2, 1.1, white);
-box(16, 1.9, 8.4, 1.3, 1.9, 0.06, mat(0x3983aa));
-for (let x = 6; x <= 12; x += 3) {
-  box(x, 0.55, 12, 2.8, 0.2, 0.85, mat(0x775b43));
-  box(x - 1, 0.28, 12, 0.12, 0.5, 0.6, metal);
-  box(x + 1, 0.28, 12, 0.12, 0.5, 0.6, metal);
-}
-box(8, 0.5, 4, 0.75, 1.05, 0.75, mat(0x59666a));
-
+textLabel("改札口", 0, 5.5, -7, 6, 0.8, 0x145477);
 // 誘導ブロック
-for (let z = -18; z < 18; z += 0.75) box(0, 0.03, z, 0.55, 0.04, 0.65, yellow);
+for (let z = -15; z < 8; z += 0.7) box(0, 0.03, z, 0.5, 0.04, 0.6, yellow);
 
-// ===== 2階 高架ホーム =====
-const PY = 9.2;
-box(0, PY - 0.15, 0, 38, 0.3, 48, floorMat);
-// 島式ホーム2面
-box(-6, PY + 0.08, 0, 4, 0.16, 42, mat(0xdddcd6));
-box(6, PY + 0.08, 0, 4, 0.16, 42, mat(0xdddcd6));
-box(-6, PY + 0.16, 0, 0.18, 0.03, 42, yellow);
-box(6, PY + 0.16, 0, 0.18, 0.03, 42, yellow);
+// 券売機・ベンチ
+for (let x = -16; x <= -12; x += 1.8) box(x, 1.5, 2, 1.3, 2.8, 1, metal);
+for (let x = 8; x <= 14; x += 3) {
+  box(x, 0.55, 6, 2.5, 0.2, 0.8, mat(0x775b43));
+}
 
-// 線路4本
+// ===== 2階ホーム =====
+const PY = 11;
+box(0, PY - 0.15, 0, 40, 0.3, 50, floorMat);
+box(-6.5, PY + 0.08, 0, 4, 0.15, 44, mat(0xeee));
+box(6.5, PY + 0.08, 0, 4, 0.15, 44, mat(0xeee));
+box(-6.5, PY + 0.16, 0, 0.15, 0.03, 44, yellow);
+box(6.5, PY + 0.16, 0, 0.15, 0.03, 44, yellow);
+
 [-10, -2.5, 2.5, 10].forEach(x => {
-  box(x, PY - 0.28, 0, 0.25, 0.12, 50, dark);
-  box(x, PY - 0.22, 0, 1.4, 0.06, 50, mat(0x666666));
+  box(x, PY - 0.28, 0, 0.25, 0.1, 52, dark);
+  box(x, PY - 0.22, 0, 1.3, 0.05, 52, mat(0x666));
 });
 
-// ホーム屋根と柱
-[-6, 6].forEach(px => {
-  box(px, PY + 4.2, 0, 5, 0.18, 38, metal);
-  for (let z = -16; z <= 16; z += 6) {
-    box(px, PY + 2.3, z, 0.35, 3.8, 0.35, metal);
-    box(px, PY + 4.1, z, 0.5, 0.15, 0.5, white);
-  }
+[-6.5, 6.5].forEach(px => {
+  box(px, PY + 4, 0, 5, 0.15, 40, metal);
+  for (let z = -16; z <= 16; z += 6) box(px, PY + 2.2, z, 0.3, 3.6, 0.3, metal);
 });
 
-// 駅名標・案内
-textLabel("高石  TAKAISHI", -6, PY + 2.6, 12, 5, 0.7);
-textLabel("高石  TAKAISHI", 6, PY + 2.6, 12, 5, 0.7);
-textLabel("NK17", -6, PY + 3.3, 12, 2.2, 0.45, 0x174e70);
-textLabel("NK17", 6, PY + 3.3, 12, 2.2, 0.45, 0x174e70);
-textLabel("なんば方面", -6, PY + 1.7, -14, 4, 0.5, 0x176b55);
-textLabel("和歌山・関西空港方面", 6, PY + 1.7, -14, 6, 0.5, 0x176b55);
+textLabel("高石 TAKAISHI", -6.5, PY + 2.5, 12, 4.5, 0.6);
+textLabel("高石 TAKAISHI", 6.5, PY + 2.5, 12, 4.5, 0.6);
+textLabel("NK17", -6.5, PY + 3.2, 12, 2, 0.4, 0x174e70);
 
-// 階段（広め）
-box(-14, 4.6, -10, 5, 9.2, 6, concrete);
-box(14, 4.6, -10, 5, 9.2, 6, concrete);
-textLabel("ホームへ ↑", -14, 7, -7, 3.5, 0.6);
-textLabel("ホームへ ↑", 14, 7, -7, 3.5, 0.6);
+// 階段
+box(-14, 5.5, -10, 5, 11, 6, concrete);
+box(14, 5.5, -10, 5, 11, 6, concrete);
 
-// ===== 電車（4編成） =====
+// ===== 電車 =====
 const trains = [];
-function createTrain(trackX, direction) {
+function createTrain(tx, dir) {
   const g = new THREE.Group();
-  // 3両編成風
   for (let i = -1; i <= 1; i++) {
-    const car = new THREE.Group();
-    box(0, 1.3, i * 6.5, 2.6, 2.4, 6, trainBody);
-    box(0, 1.9, i * 6.5, 2.7, 0.35, 6, trainOrange);
-    box(0, 0.5, i * 6.5, 2.4, 0.3, 6, dark);
-    // 窓
-    for (let w = -2; w <= 2; w += 1.2) box(0, 1.5, i * 6.5 + w, 2.5, 0.6, 0.1, glass);
-    g.add(car);
+    box(0, 1.3, i * 6.5, 2.5, 2.3, 6, trainBody);
+    box(0, 1.85, i * 6.5, 2.6, 0.3, 6, trainOrange);
+    box(0, 0.45, i * 6.5, 2.3, 0.25, 6, dark);
   }
-  g.position.set(trackX, PY + 0.35, direction > 0 ? -35 : 35);
-  g.userData = { speed: direction * 0.15, trackX };
+  g.position.set(tx, PY + 0.35, dir > 0 ? -38 : 38);
+  g.userData = { speed: dir * 0.16 };
   scene.add(g);
   trains.push(g);
 }
@@ -231,15 +194,15 @@ function animate() {
   requestAnimationFrame(animate);
   trains.forEach(t => {
     t.position.z += t.userData.speed;
-    if (t.position.z > 40) t.position.z = -40;
-    if (t.position.z < -40) t.position.z = 40;
+    if (t.position.z > 42) t.position.z = -42;
+    if (t.position.z < -42) t.position.z = 42;
   });
   const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-  camera.position.addScaledVector(forward, -moveY * 0.18);
-  camera.position.addScaledVector(right, moveX * 0.18);
-  camera.position.x = Math.max(-45, Math.min(45, camera.position.x));
-  camera.position.z = Math.max(-45, Math.min(45, camera.position.z));
+  camera.position.addScaledVector(forward, -moveY * 0.2);
+  camera.position.addScaledVector(right, moveX * 0.2);
+  camera.position.x = Math.max(-60, Math.min(60, camera.position.x));
+  camera.position.z = Math.max(-60, Math.min(60, camera.position.z));
   camera.position.y = 1.7;
   camera.rotation.order = 'YXZ';
   camera.rotation.set(pitch, yaw, 0);
