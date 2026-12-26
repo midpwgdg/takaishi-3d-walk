@@ -22,10 +22,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 90, 250);
+scene.fog = new THREE.Fog(0x87ceeb, 120, 350);
 
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 600);
-camera.position.set(0, 1.7, 45);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 1000);
+camera.position.set(0, 1.7, 60);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
@@ -35,65 +35,50 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x888899, 1.5));
-const sun = new THREE.DirectionalLight(0xffffff, 2.8);
-sun.position.set(-30, 40, 25);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x666677, 1.6));
+const sun = new THREE.DirectionalLight(0xfff5e0, 2.7);
+sun.position.set(-30, 45, 25);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 scene.add(sun);
 
-function makeTileTexture(base, line, size = 64) {
-  const c = document.createElement('canvas'); c.width = c.height = 512;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = base; ctx.fillRect(0,0,512,512);
-  ctx.strokeStyle = line; ctx.lineWidth = 2;
-  for(let i=0;i<512;i+=size){
-    ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,512); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(512,i); ctx.stroke();
+// 雲
+function createCloud(x, y, z) {
+  const g = new THREE.Group();
+  for(let i=0;i<5;i++){
+    const c = new THREE.Mesh(
+      new THREE.SphereGeometry(4+Math.random()*3, 8, 6),
+      new THREE.MeshStandardMaterial({color:0xffffff, roughness:1, transparent:true, opacity:0.85})
+    );
+    c.position.set((Math.random()-0.5)*8, (Math.random()-0.5)*2, (Math.random()-0.5)*6);
+    g.add(c);
   }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10,10);
-  return t;
+  g.position.set(x, y, z);
+  scene.add(g);
 }
-function makeConcreteTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 512;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#d8d6d0'; ctx.fillRect(0,0,512,512);
-  for(let i=0;i<300;i++){
-    ctx.fillStyle = `rgba(160,160,160,${Math.random()*0.12})`;
-    ctx.fillRect(Math.random()*512, Math.random()*512, Math.random()*10, Math.random()*10);
-  }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6,6);
-  return t;
-}
-function makeRoadTexture() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#4a4a4a'; ctx.fillRect(0,0,512,512);
-  ctx.strokeStyle = '#e6c34b'; ctx.lineWidth = 6;
-  ctx.setLineDash([35,25]);
-  ctx.beginPath(); ctx.moveTo(256,0); ctx.lineTo(256,512); ctx.stroke();
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1,15);
-  return t;
-}
+for(let i=0;i<12;i++) createCloud((Math.random()-0.5)*200, 25+Math.random()*10, (Math.random()-0.5)*200);
 
-const floorTex = makeTileTexture('#dddcd6', '#c8c6be', 64);
-const wallTex = makeConcreteTexture();
-const roadTex = makeRoadTexture();
-
-const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.65 });
-const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.75 });
-const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.8 });
-const metal = new THREE.MeshStandardMaterial({ color: 0x777e83, roughness: 0.3 });
-const dark = new THREE.MeshStandardMaterial({ color: 0x2a2f33, roughness: 0.5 });
-const white = new THREE.MeshStandardMaterial({ color: 0xf5f4ee });
-const yellow = new THREE.MeshStandardMaterial({ color: 0xe6c34b });
-const nankai = new THREE.MeshStandardMaterial({ color: 0xe85d04 });
-const concrete = new THREE.MeshStandardMaterial({ color: 0xb8b6af });
-const buildingWhite = new THREE.MeshStandardMaterial({ color: 0xf5f5f5 });
-const trainBody = new THREE.MeshStandardMaterial({ color: 0xf5f5f5 });
-const trainOrange = new THREE.MeshStandardMaterial({ color: 0xe85d04 });
-const glass = new THREE.MeshStandardMaterial({ color: 0xa0c8d8, transparent: true, opacity: 0.35, roughness: 0.1 });
-const grass = new THREE.MeshStandardMaterial({ color: 0x4a8c4a });
+const mats = {
+  floor: new THREE.MeshStandardMaterial({ color: 0xe8e6e0, roughness: 0.7 }),
+  wall: new THREE.MeshStandardMaterial({ color: 0xf0efe8, roughness: 0.65 }),
+  concrete: new THREE.MeshStandardMaterial({ color: 0xc8c6be, roughness: 0.75 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x2c3136, roughness: 0.5 }),
+  metal: new THREE.MeshStandardMaterial({ color: 0x8a9296, roughness: 0.35, metalness: 0.3 }),
+  white: new THREE.MeshStandardMaterial({ color: 0xfaf9f5 }),
+  yellow: new THREE.MeshStandardMaterial({ color: 0xf0c040 }),
+  nankaiOrange: new THREE.MeshStandardMaterial({ color: 0xe85d04 }),
+  nankaiBlue: new THREE.MeshStandardMaterial({ color: 0x1a5a8a }),
+  building: new THREE.MeshStandardMaterial({ color: 0xf7f7f5, roughness: 0.6 }),
+  trainWhite: new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: 0.4 }),
+  trainOrange: new THREE.MeshStandardMaterial({ color: 0xe85d04, roughness: 0.5 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0xb0d0e0, transparent: true, opacity: 0.4, roughness: 0.1 }),
+  road: new THREE.MeshStandardMaterial({ color: 0x4a4e52, roughness: 0.85 }),
+  grass: new THREE.MeshStandardMaterial({ color: 0x5a9a5a }),
+  treeTrunk: new THREE.MeshStandardMaterial({ color: 0x5a3a22 }),
+  treeLeaf: new THREE.MeshStandardMaterial({ color: 0x3a8a3a }),
+  convenience: new THREE.MeshStandardMaterial({ color: 0xffcc00 }),
+  toilet: new THREE.MeshStandardMaterial({ color: 0x66aadd })
+};
 
 function box(x, y, z, w, h, d, m) {
   const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -110,159 +95,104 @@ function textLabel(txt, x, y, z, w=4, h=0.6, bg=0xe85d04) {
   o.position.set(x,y,z); scene.add(o); return o;
 }
 
-// ===== 駅前広場・道路・芝生 =====
-box(0, -0.25, 0, 160, 0.4, 160, floorMat);
-box(0, 0.02, 25, 18, 0.05, 100, roadMat);
-box(0, -0.1, 55, 50, 0.2, 30, grass);
-box(-40, -0.1, 40, 20, 0.15, 20, grass);
-box(40, -0.1, 40, 20, 0.15, 20, grass);
+// ===== 地面・道路・芝生 =====
+box(0, -0.25, 0, 220, 0.4, 220, mats.floor);
+box(0, 0.01, 35, 22, 0.05, 100, mats.road);
+box(0, -0.1, 70, 50, 0.2, 30, mats.grass);
+box(-50, -0.1, 40, 25, 0.15, 25, mats.grass);
+box(50, -0.1, 40, 25, 0.15, 25, mats.grass);
 
-// 周辺建物
-const buildingList = [
-  [-45, 8, 50], [45, 8, 50], [-45, 8, -50], [45, 8, -50],
-  [-60, 10, 20], [60, 10, 20], [-60, 10, -20], [60, 10, -20],
-  [-30, 6, 65], [30, 6, 65], [-30, 6, -65], [30, 6, -65],
-  [-55, 7, 35], [55, 7, 35]
-];
-buildingList.forEach(([x, h, z]) => {
-  box(x, h/2, z, 14, h, 14, buildingWhite);
-  box(x, h+0.4, z, 15, 0.5, 15, white);
-  for(let wy=2; wy<h-1; wy+=2.5){
-    for(let wx=-4; wx<=4; wx+=4){
-      box(x+wx, wy, z+7.1, 1.5, 1.8, 0.2, glass);
-      box(x+wx, wy, z-7.1, 1.5, 1.8, 0.2, glass);
-    }
-  }
-});
+// ===== 木々 =====
+function addTree(x, z) {
+  box(x, 1.5, z, 0.4, 3, 0.4, mats.treeTrunk);
+  box(x, 3.8, z, 2.2, 2.5, 2.2, mats.treeLeaf);
+  box(x+0.6, 4.2, z+0.4, 1.2, 1.5, 1.2, mats.treeLeaf);
+}
+[[-25,45],[-18,52],[-35,30],[25,48],[32,55],[40,35],[-40,55],[15,60],[-15,65],[28,62]].forEach(([x,z]) => addTree(x, z));
 
-// ===== 駅舎外観＋入口 =====
-box(0, 6.5, -12, 56, 13, 28, buildingWhite);
-box(0, 13.2, -12, 57, 0.6, 29, white);
-// 入口
-box(0, 3.5, 2, 18, 7, 2, dark);
-textLabel("南海高石駅", 0, 9.5, 4.5, 14, 1.8, 0x1a1a1a);
-textLabel("TAKAISHI STN.", 0, 7.8, 4.6, 8, 0.7, 0xc0392b);
-// 窓
-for(let x=-18; x<=18; x+=6){
-  box(x, 9, 2.2, 2.5, 3.5, 0.3, glass);
-  box(x, 9, -26.2, 2.5, 3.5, 0.3, glass);
+// ===== コンビニ =====
+box(35, 2.5, 25, 12, 5, 8, mats.convenience);
+box(35, 4.8, 25, 13, 0.4, 9, mats.white);
+textLabel("コンビニ", 35, 4.2, 29.2, 6, 0.8, 0xffcc00);
+box(35, 1.5, 29.1, 4, 3, 0.3, mats.glass);
+
+// ===== トイレ =====
+box(-30, 1.8, 18, 6, 3.6, 5, mats.toilet);
+textLabel("トイレ", -30, 3.2, 20.6, 3, 0.6, 0x66aadd);
+
+// ===== 案内板・ゴミ箱 =====
+textLabel("駅前案内", 12, 2.5, 22, 4, 0.7, 0x145477);
+textLabel("南海高石駅", 12, 1.8, 22, 3.5, 0.5, 0x1a5a8a);
+for(let i=0;i<6;i++){
+  box(8+i*4, 0.5, 15, 0.6, 1, 0.6, mats.dark);
+  box(-10-i*3, 0.5, 12, 0.6, 1, 0.6, mats.dark);
 }
 
-// ===== 構内詳細 =====
-box(0, 3.8, -10, 48, 7.6, 26, wallMat);
-box(0, -0.05, -10, 46, 0.25, 24, floorMat);
-box(0, 7.5, -10, 48, 0.4, 24, white);
-// 天井照明大量
-for(let z=-12; z<=8; z+=4)
-  for(let x=-16; x<=16; x+=5)
-    box(x, 7.35, z, 3.5, 0.1, 0.7, white);
+// ===== 駅舎 =====
+box(0, 6.5, -15, 60, 13, 30, mats.building);
+box(0, 13.2, -15, 61, 0.5, 31, mats.white);
+box(0, 3.5, 0, 20, 7, 3, mats.dark);
+textLabel("南海高石駅", 0, 9.8, 2.5, 14, 1.7, 0x1a1a1a);
+textLabel("TAKAISHI", 0, 8.2, 2.6, 7, 0.6, 0xc0392b);
 
-// 改札機（多め）
-for(let x=-12; x<=12; x+=2){
-  box(x, 0.8, -16, 1.1, 1.6, 2.6, metal);
-  box(x, 1.62, -16, 1.15, 0.12, 2.65, dark);
-  box(x, 1.72, -16, 0.5, 0.08, 0.5, nankai);
-  box(x, 1.1, -14.6, 0.9, 0.8, 0.15, white);
+// 構内
+box(0, 3.8, -12, 50, 7.6, 28, mats.wall);
+box(0, -0.05, -12, 48, 0.25, 26, mats.floor);
+box(0, 7.5, -12, 50, 0.4, 26, mats.white);
+for(let z=-14; z<=6; z+=5)
+  for(let x=-16; x<=16; x+=6)
+    box(x, 7.35, z, 3.5, 0.1, 0.7, mats.white);
+
+// 改札
+for(let x=-12; x<=12; x+=2.2){
+  box(x, 0.8, -18, 1.1, 1.6, 2.6, mats.metal);
+  box(x, 1.62, -18, 1.15, 0.12, 2.65, mats.dark);
+  box(x, 1.72, -18, 0.5, 0.08, 0.5, mats.nankaiOrange);
 }
-textLabel("南海電鉄 高石", 0, 6.2, -14, 10, 1.3);
-textLabel("改札口 TICKET GATE", 0, 5, -14.5, 8, 0.85, 0x145477);
-textLabel("東口", 18, 4.8, -14, 3, 0.65, 0x176b55);
-textLabel("西口", -18, 4.8, -14, 3, 0.65, 0x176b55);
+textLabel("改札口", 0, 5.6, -16, 7, 0.85, 0x145477);
+for(let z=-22; z<2; z+=0.7) box(0, 0.04, z, 0.55, 0.05, 0.65, mats.yellow);
 
-// 券売機列
-for(let x=-20; x<=-14; x+=1.6){
-  box(x, 1.6, 0, 1.4, 3.2, 1.2, metal);
-  box(x, 2.3, -0.65, 1.1, 1.4, 0.08, dark);
-  box(x, 3.1, -0.67, 1, 0.6, 0.05, glass);
-}
-textLabel("きっぷうりば", -17, 4, 1.5, 6, 0.7);
+// 階段
+box(-18, 6, -10, 7, 12, 8, mats.concrete);
+box(18, 6, -10, 7, 12, 8, mats.concrete);
+textLabel("ホームへ", -18, 9, -6, 4, 0.7, 0x176b55);
+textLabel("ホームへ", 18, 9, -6, 4, 0.7, 0x176b55);
 
-// 自販機・ベンチ・ゴミ箱・柱
-box(20, 1.7, 4, 2, 3.4, 1.2, white);
-box(20, 2.2, 3.35, 1.5, 2, 0.08, glass);
-for(let x=6; x<=16; x+=3.2){
-  box(x, 0.6, 8, 2.8, 0.22, 0.9, concrete);
-  box(x-1.1, 0.3, 8, 0.15, 0.55, 0.7, metal);
-  box(x+1.1, 0.3, 8, 0.15, 0.55, 0.7, metal);
-}
-for(let i=0; i<8; i++){
-  box(-22+i*6, 0.5, -2, 0.8, 1.1, 0.8, metal);
-}
-// 誘導ブロック
-for(let z=-20; z<6; z+=0.65) box(0, 0.04, z, 0.55, 0.05, 0.65, yellow);
-
-// 柱
-for(let z=-14; z<=6; z+=7){
-  box(-20, 3.8, z, 0.8, 7.6, 0.8, concrete);
-  box(20, 3.8, z, 0.8, 7.6, 0.8, concrete);
-}
-
-// ===== 階段 =====
-box(-16, 5.5, -8, 6, 11, 7, concrete);
-box(16, 5.5, -8, 6, 11, 7, concrete);
-textLabel("ホームへ ↑", -16, 8, -4, 4, 0.7);
-textLabel("ホームへ ↑", 16, 8, -4, 4, 0.7);
-
-// ===== 2階 高架ホーム詳細 =====
+// 2階
 const PY = 12;
-box(0, PY-0.2, 0, 42, 0.35, 55, floorMat);
-box(-7, PY+0.1, 0, 4.2, 0.18, 48, floorMat);
-box(7, PY+0.1, 0, 4.2, 0.18, 48, floorMat);
-box(-7, PY+0.2, 0, 0.18, 0.04, 48, yellow);
-box(7, PY+0.2, 0, 0.18, 0.04, 48, yellow);
+const TRACK_LEN = 160;
+box(0, PY-0.15, 0, 40, 0.3, TRACK_LEN, mats.floor);
+box(-7, PY+0.1, 0, 4, 0.16, TRACK_LEN-15, mats.floor);
+box(7, PY+0.1, 0, 4, 0.16, TRACK_LEN-15, mats.floor);
+box(-7, PY+0.18, 0, 0.15, 0.04, TRACK_LEN-15, mats.yellow);
+box(7, PY+0.18, 0, 0.15, 0.04, TRACK_LEN-15, mats.yellow);
 
-// 線路4本
 [-10.5, -3, 3, 10.5].forEach(x => {
-  box(x, PY-0.35, 0, 0.3, 0.15, 60, dark);
-  box(x, PY-0.28, 0, 1.5, 0.07, 60, metal);
-  // 枕木風
-  for(let z=-25; z<=25; z+=1.2) box(x, PY-0.32, z, 1.8, 0.05, 0.3, dark);
+  box(x, PY-0.3, 0, 0.3, 0.14, TRACK_LEN, mats.dark);
+  box(x, PY-0.23, 0, 1.5, 0.06, TRACK_LEN, mats.metal);
 });
 
-// ホーム屋根と柱大量
 [-7,7].forEach(px => {
-  box(px, PY+4.5, 0, 5, 0.2, 46, metal);
-  for(let z=-20; z<=20; z+=5){
-    box(px, PY+2.4, z, 0.4, 4.2, 0.4, metal);
-    box(px, PY+4.4, z, 0.6, 0.15, 0.6, white);
-  }
+  box(px, PY+4.5, 0, 5, 0.2, 50, mats.metal);
+  for(let z=-20; z<=20; z+=6) box(px, PY+2.4, z, 0.35, 4.2, 0.35, mats.metal);
 });
 
-// 駅名標・案内多数
-textLabel("高石 TAKAISHI", -7, PY+2.8, 16, 5, 0.7);
-textLabel("高石 TAKAISHI", 7, PY+2.8, 16, 5, 0.7);
-textLabel("NK17", -7, PY+3.6, 16, 2.5, 0.5, 0x174e70);
-textLabel("NK17", 7, PY+3.6, 16, 2.5, 0.5, 0x174e70);
-textLabel("なんば方面", -7, PY+1.8, -18, 4.5, 0.55, 0x176b55);
-textLabel("和歌山・関空方面", 7, PY+1.8, -18, 6.5, 0.55, 0x176b55);
-textLabel("1番線", -7, PY+1.5, 8, 2.5, 0.4, 0x333);
-textLabel("2番線", 7, PY+1.5, 8, 2.5, 0.4, 0x333);
+textLabel("高石 TAKAISHI", -7, PY+2.8, 18, 5, 0.7, 0xe85d04);
+textLabel("高石 TAKAISHI", 7, PY+2.8, 18, 5, 0.7, 0xe85d04);
+textLabel("NK17", -7, PY+3.5, 18, 2.5, 0.5, 0x174e70);
 
-// ホームベンチ・ゴミ箱
-for(let z=-15; z<=15; z+=6){
-  box(-5, PY+0.5, z, 2.2, 0.15, 0.6, concrete);
-  box(5, PY+0.5, z, 2.2, 0.15, 0.6, concrete);
-}
-for(let z=-12; z<=12; z+=8){
-  box(-4, PY+0.4, z, 0.6, 0.8, 0.6, metal);
-  box(4, PY+0.4, z, 0.6, 0.8, 0.6, metal);
-}
-
-// ===== 電車（4編成・各3両） =====
+// 電車
 const trains = [];
 function createTrain(tx, dir) {
   const g = new THREE.Group();
   for(let i=-1; i<=1; i++){
-    const car = new THREE.Group();
-    box(0, 1.4, i*7.2, 2.7, 2.6, 6.8, trainBody);
-    box(0, 2.05, i*7.2, 2.8, 0.4, 6.8, trainOrange);
-    box(0, 0.55, i*7.2, 2.5, 0.3, 6.8, dark);
-    // 窓
-    for(let w=-2.5; w<=2.5; w+=1.2) box(0, 1.6, i*7.2 + w, 2.6, 0.7, 0.1, glass);
-    g.add(car);
+    box(0, 1.4, i*7.5, 2.6, 2.5, 7, mats.trainWhite);
+    box(0, 2.0, i*7.5, 2.7, 0.35, 7, mats.trainOrange);
+    box(0, 0.5, i*7.5, 2.4, 0.25, 7, mats.dark);
+    for(let w=-2.5; w<=2.5; w+=1.3) box(0, 1.55, i*7.5 + w, 2.5, 0.65, 0.1, mats.glass);
   }
-  g.position.set(tx, PY+0.4, dir>0 ? -42 : 42);
-  g.userData = { speed: dir * 0.2 };
+  g.position.set(tx, PY + 0.4, dir > 0 ? -60 : 60);
+  g.userData = { speed: dir * 0.3 };
   scene.add(g);
   trains.push(g);
 }
@@ -271,9 +201,10 @@ createTrain(-3, -1);
 createTrain(3, 1);
 createTrain(10.5, -1);
 
-// ===== 操作 =====
+// 操作
 let yaw=0, pitch=0, moveX=0, moveY=0;
 let activeStick=false, stickId=null, lastX=0, lastY=0;
+let camY = 1.7;
 const stick = document.getElementById('stick');
 const knob = document.getElementById('knob');
 
@@ -305,16 +236,26 @@ function animate(){
   requestAnimationFrame(animate);
   trains.forEach(t => {
     t.position.z += t.userData.speed;
-    if(t.position.z > 50) t.position.z = -50;
-    if(t.position.z < -50) t.position.z = 50;
+    if(t.position.z > 90) t.position.z = -90;
+    if(t.position.z < -90) t.position.z = 90;
   });
   const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-  camera.position.addScaledVector(forward, -moveY*0.22);
-  camera.position.addScaledVector(right, moveX*0.22);
-  camera.position.x = Math.max(-70, Math.min(70, camera.position.x));
-  camera.position.z = Math.max(-70, Math.min(70, camera.position.z));
-  camera.position.y = 1.7;
+  camera.position.addScaledVector(forward, -moveY * 0.28);
+  camera.position.addScaledVector(right, moveX * 0.28);
+
+  const px = camera.position.x;
+  const pz = camera.position.z;
+  if ((Math.abs(px + 18) < 7 || Math.abs(px - 18) < 7) && pz > -18 && pz < -2) {
+    camY = Math.min(PY + 1.7, camY + 0.12);
+  } else if (camY > 3 && Math.abs(px) < 22 && Math.abs(pz) < 55) {
+    camY = PY + 1.7;
+  } else {
+    camY = Math.max(1.7, camY - 0.15);
+  }
+  camera.position.y = camY;
+  camera.position.x = Math.max(-100, Math.min(100, camera.position.x));
+  camera.position.z = Math.max(-100, Math.min(100, camera.position.z));
   camera.rotation.order = 'YXZ';
   camera.rotation.set(pitch, yaw, 0);
   renderer.render(scene, camera);
